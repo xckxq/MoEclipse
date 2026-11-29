@@ -1,8 +1,8 @@
 # MoEclipse: Privacy-Preserving Personalized MoE Inference in Cloud–Edge–Device Systems
 
-MoEclipse runs LoRA-personalized mixture-of-experts inference across cloud, edge and device. The device initializes the input, while cloud and edge compute on secret shares. APC-Linear combines public base-model projections with edge-held LoRA factors. Routing-aware sparse execution (RSPE) evaluates the selected experts.
+MoEclipse runs LoRA-personalized mixture-of-experts inference across cloud, edge and device. The device initializes the input, while cloud and edge compute on secret shares. APC-Linear combines public base-model projections with edge-held LoRA factors. Routing-aware sparse protected execution (RSPE) evaluates the selected experts.
 
-![MoEclipse architecture showing offline preprocessing, APC-Linear, routing-aware sparse execution and decoder state continuation](docs/assets/architecture.png)
+![MoEclipse architecture showing offline preprocessing, input initialization, APC-Linear, routing-aware sparse protected execution and decoder state continuation](docs/assets/overview_f.png)
 
 ## Quick Demo
 
