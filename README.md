@@ -14,7 +14,7 @@ The CPU demo runs all 16 OLMoE decoder layers and the 50,304-token readout for t
 
 ## Reproduce
 
-Use Ubuntu 24.04 x86-64 with Python 3.12. Download the [v1.0.0 assets](https://github.com/xckxq/MoEclipse/releases/tag/v1.0.0) with a GitHub CLI session that has access to the private repository. The bootstrap checks the required assets against the release manifest and configures the bundled runtime.
+Use Ubuntu 24.04 x86-64 with Python 3.12. Download the v1.0.0 assets with a GitHub CLI session that has access to the private repository. The bootstrap checks the required assets against the release manifest and configures the bundled runtime. [GitHub Releases](https://github.com/xckxq/MoEclipse/releases)
 
 ```sh
 assets=./moeclipse-assets

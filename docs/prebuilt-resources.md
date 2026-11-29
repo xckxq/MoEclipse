@@ -1,6 +1,6 @@
 # Self-contained reproduction release
 
-Use Ubuntu 24.04 x86-64 or its WSL 2 distribution with system Python 3.12. Download the [MoEclipse v1.0.0 assets](https://github.com/xckxq/MoEclipse/releases/tag/v1.0.0) with an authenticated GitHub CLI session that has access to the private repository. For a draft release, use an account with write access.
+Use Ubuntu 24.04 x86-64 or its WSL 2 distribution with system Python 3.12. Download the v1.0.0 assets with an authenticated GitHub CLI session that has access to the private repository. For a draft release, use an account with write access. [GitHub Releases](https://github.com/xckxq/MoEclipse/releases)
 
 ```sh
 assets=./moeclipse-assets
