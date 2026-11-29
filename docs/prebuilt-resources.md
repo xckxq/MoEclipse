@@ -1,20 +1,35 @@
 # Self-contained reproduction release
 
-Use Ubuntu 24.04 x86-64 or its WSL 2 distribution with system Python 3.12. All application assets come from the [MoEclipse v1.0.0 Release](https://github.com/xckxq/MoEclipse/releases/tag/v1.0.0). The bootstrap also accepts a local directory of release assets.
+Use Ubuntu 24.04 x86-64 or its WSL 2 distribution with system Python 3.12. Download the [MoEclipse v1.0.0 assets](https://github.com/xckxq/MoEclipse/releases/tag/v1.0.0) with an authenticated GitHub CLI session that has access to the private repository. For a draft release, use an account with write access.
 
 ```sh
-RELEASE=https://github.com/xckxq/MoEclipse/releases/download/v1.0.0
-curl -fL "$RELEASE/reproduce.py" -o reproduce.py
-python3 -B reproduce.py quick --release "$RELEASE"
-python3 -B reproduce.py full --release "$RELEASE"
+assets=./moeclipse-assets
+gh release download v1.0.0 -R xckxq/MoEclipse -D "$assets" --skip-existing
 ```
 
-The bootstrap verifies the Release manifest, downloads the selected mode's assets, unpacks them, and binds local paths under `~/.local/share/moeclipse-v1`. A different Linux filesystem path can be set with `--root`. Use `both --setup-only` to install both modes without starting inference. The bootstrap uses bundled Python modules and a private decompressor. For missing Ubuntu application packages it runs APT against the included packages without fetching from another repository. Ubuntu, WSL, CPU instruction support and the GPU host driver are host prerequisites.
+The bootstrap verifies the release manifest and the selected mode's assets, unpacks them and binds local paths under `~/.local/share/moeclipse-v1`. A different Linux filesystem path can be set with `--root`. Use `both --setup-only` to install both modes without starting inference. The bootstrap uses bundled Python modules and a private decompressor. For missing Ubuntu application packages it runs APT against the included packages without fetching from another repository. Ubuntu, WSL, CPU instruction support and the GPU host driver are host prerequisites.
+
+### Download one mode
+
+Set `mode` to `quick` or `full` to fetch only the required assets. Run this in Bash with GitHub CLI and Python 3.12 available.
+
+```bash
+mode=quick
+assets=./moeclipse-assets
+repo=xckxq/MoEclipse
+gh release download v1.0.0 -R "$repo" -D "$assets" --skip-existing \
+  -p manifest.json -p SHA256SUMS
+(cd "$assets" && sha256sum -c --ignore-missing SHA256SUMS)
+mapfile -t names < <(python3 -c 'import json, sys; print(*json.load(open(sys.argv[1]))["profiles"][sys.argv[2]]["assets"], sep="\n")' "$assets/manifest.json" "$mode")
+patterns=()
+for name in "${names[@]}"; do patterns+=(--pattern "$name"); done
+gh release download v1.0.0 -R "$repo" -D "$assets" --skip-existing "${patterns[@]}"
+```
 
 ## Run Quick Demo
 
 ```sh
-python3 -B reproduce.py quick --release "$RELEASE"
+python3 -B "$assets/reproduce.py" quick --release "$assets"
 ```
 
 Quick Demo uses the pinned Ai2 BF16 weights, configuration and tokenizer, the original MoEclipse LoRA checkpoint, and all 16 layers of APC, W0, Semi2k and P2 replay fixtures. On first setup the existing snapshot-only launcher creates two SCI/KKOT snapshots over isolated loopback using the bundled P2 material. The snapshots and the generated configuration stay under `quick-local/`. Later runs reuse those local snapshots for the same public benchmark. The secure answer for the reference prompt is token 7785 (`Paris`).
@@ -22,12 +37,13 @@ Quick Demo uses the pinned Ai2 BF16 weights, configuration and tokenizer, the or
 ## Run Full Reproduction
 
 ```sh
-python3 -B reproduce.py full --release "$RELEASE"
+python3 -B "$assets/reproduce.py" full --release "$assets" --phase prepare
+python3 -B "$assets/reproduce.py" full --release "$assets" --phase run
 ```
 
 Full Reproduction requires an RTX 4090 with the working WSL 2 NVIDIA host driver. The bootstrap binds the prebuilt tensors and cache with the included A/B factor export and CUDA userspace runtime. It then calls `prepare` and `run` with the same private stock. Use `--phase prepare` to stop after material preparation or `--phase run` to use already prepared compatible stock. Later preparation fills deficits in eligible unallocated material. Allocated ranges remain unavailable to later requests.
 
-Full Reproduction's static and online loading interfaces have been checked separately from full inference. The historical full online run failed at final RMSNorm. Standalone verification of the corrected final RMSNorm and full-vocabulary argmax is recorded in the [quickstart](quickstart.md#standalone-readout).
+Full Reproduction's static and online loading interfaces have been checked separately from full inference. The historical full online run failed at final RMSNorm. See [standalone readout validation](validation.md#standalone-readout) for the corrected final RMSNorm and full-vocabulary argmax results.
 
 ## Release inventory
 
