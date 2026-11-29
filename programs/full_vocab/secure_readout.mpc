@@ -1,0 +1,29 @@
+from Compiler.library import print_ln
+from Compiler.types import cint, regint, sint
+
+VOCAB = 50304
+
+scores = sint.get_input_from(0, size=VOCAB) + sint.get_input_from(1, size=VOCAB)
+# Both scores use Q40. Compare before rounding so a one-unit difference
+# remains visible. A signed 35-bit normalized word, a weight of magnitude
+# below 2**31 and 2048 terms bound each dot product by 2**76.
+DIFFERENCE_BITS = 78
+ids = sint(cint(regint.inc(VOCAB, 0)))
+size = VOCAB
+while size > 1:
+    pairs = size // 2
+    left = scores.get_vector(0, pairs, 2)
+    right = scores.get_vector(1, pairs, 2)
+    left_id = ids.get_vector(0, pairs, 2)
+    right_id = ids.get_vector(1, pairs, 2)
+    higher = (left - right).less_than(0, bit_length=DIFFERENCE_BITS)
+    best = higher.if_else(right, left)
+    best_id = higher.if_else(right_id, left_id)
+    if size % 2:
+        best = sint.concat((best, scores[size - 1]))
+        best_id = sint.concat((best_id, sint.conv(ids[size - 1])))
+    scores, ids = best, best_id
+    size = (size + 1) // 2
+
+ids[0].reveal_to(1).binary_output()
+print_ln('SECURE_READOUT_DONE full vocabulary 50304')

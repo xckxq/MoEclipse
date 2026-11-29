@@ -1,0 +1,136 @@
+{
+    "primitives":  {
+                       "KKOT8":  {
+                                     "binary":  "build/kkot_formal_owned",
+                                     "native_sha256":  "66487041cc7480dde7ac68e660563fd6b8315ed6a6fb317df69184a4332d5e72",
+                                     "library_sha256":  null,
+                                     "record_bytes":  {
+                                                          "cloud":  8,
+                                                          "edge":  2
+                                                      },
+                                     "compatibility_sha256":  "71cf0e8584f542bec116862e1c11ce4f70866a78250353023cd1a8d9585ecaa5",
+                                     "binary_sha256":  "acb3ede9c4f5ceab9a46a6f42ae4b99683e5310dd6c04f32e89affe799a19127"
+                                 },
+                       "KKOT16":  {
+                                      "binary":  "build/kkot_formal_owned",
+                                      "native_sha256":  "66487041cc7480dde7ac68e660563fd6b8315ed6a6fb317df69184a4332d5e72",
+                                      "library_sha256":  null,
+                                      "record_bytes":  {
+                                                           "cloud":  16,
+                                                           "edge":  2
+                                                       },
+                                      "compatibility_sha256":  "d697b7c7ba8b8938ccdefe3eece07be572e48cf3eef020a3ea4c164033fdc2c9",
+                                      "binary_sha256":  "acb3ede9c4f5ceab9a46a6f42ae4b99683e5310dd6c04f32e89affe799a19127"
+                                  },
+                       "Semi2k_triples":  {
+                                              "binary":  "offline/semi2k-offline.x",
+                                              "native_sha256":  "42b7215d75eb0a8bd62d45d4e198e54ea2d82880ef609f4e8bdc5320049cb0aa",
+                                              "library_sha256":  "f6407edb97d7c09d07d6ecea69c4c042bff3b214806312872f8c4c4d6a9d00e4",
+                                              "record_bytes":  {
+                                                                   "cloud":  48,
+                                                                   "edge":  48
+                                                               },
+                                              "compatibility_sha256":  "992fd64f4323b0fc474325b1d3e82672d1b6ce1c317ca6c53f7278028c607952",
+                                              "program":  "formal_material_triples",
+                                              "programs":  "offline/triples/Programs",
+                                              "program_source_sha256":  "f6185c88d533bab1af549c06dde085302ce2904bcaea86a2e9b6d86286fa9ed7",
+                                              "bytecode_sha256":  {
+                                                                      "formal_material_triples-0.bc":  "03898aba0831dcca193f2b6abe90759e8fe81f5030526f908c2a1a2fbb609ad6"
+                                                                  },
+                                              "native_kind":  "triples",
+                                              "binary_sha256":  "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c"
+                                          },
+                       "Semi2k_bits":  {
+                                           "binary":  "offline/semi2k-offline.x",
+                                           "native_sha256":  "42b7215d75eb0a8bd62d45d4e198e54ea2d82880ef609f4e8bdc5320049cb0aa",
+                                           "library_sha256":  "f6407edb97d7c09d07d6ecea69c4c042bff3b214806312872f8c4c4d6a9d00e4",
+                                           "record_bytes":  {
+                                                                "cloud":  16,
+                                                                "edge":  16
+                                                            },
+                                           "compatibility_sha256":  "c80d6d79b4f8cdf301ef96e5770a2172d0d6e8497f26a58e7ea1f60415e775d1",
+                                           "program":  "formal_material_bits",
+                                           "programs":  "offline/bits/Programs",
+                                           "program_source_sha256":  "c90e1b0cd1a4af903f0ad5e2d79dbc57acda66111f3bdbc2ec7015c295283ae2",
+                                           "bytecode_sha256":  {
+                                                                   "formal_material_bits-0.bc":  "e0f6eef28b7c7cccd01d71bf85f76cbbf80b0cd02c4b721120b1e4ec0508d91e"
+                                                               },
+                                           "native_kind":  "bits",
+                                           "binary_sha256":  "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c"
+                                       },
+                       "Semi2k_input0":  {
+                                             "binary":  "offline/semi2k-offline.x",
+                                             "native_sha256":  "42b7215d75eb0a8bd62d45d4e198e54ea2d82880ef609f4e8bdc5320049cb0aa",
+                                             "library_sha256":  "f6407edb97d7c09d07d6ecea69c4c042bff3b214806312872f8c4c4d6a9d00e4",
+                                             "record_bytes":  {
+                                                                  "cloud":  32,
+                                                                  "edge":  16
+                                                              },
+                                             "compatibility_sha256":  "15d22521ee6778b4b89f13659321a666cb21492ce74480dbfb85c34a2b35e8ff",
+                                             "program":  "formal_material_input0",
+                                             "programs":  "offline/input0/Programs",
+                                             "program_source_sha256":  "2354ec03d8bad532b2ecb84b6ee0c6c082711f276da94339fc9851027f7484e7",
+                                             "bytecode_sha256":  {
+                                                                     "formal_material_input0-0.bc":  "adeb628248d2ffdadb8bd9d60349a9a012cee4fef29ee37059da63981c66f95c"
+                                                                 },
+                                             "native_kind":  "input0",
+                                             "binary_sha256":  "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c"
+                                         },
+                       "Semi2k_input1":  {
+                                             "binary":  "offline/semi2k-offline.x",
+                                             "native_sha256":  "42b7215d75eb0a8bd62d45d4e198e54ea2d82880ef609f4e8bdc5320049cb0aa",
+                                             "library_sha256":  "f6407edb97d7c09d07d6ecea69c4c042bff3b214806312872f8c4c4d6a9d00e4",
+                                             "record_bytes":  {
+                                                                  "cloud":  16,
+                                                                  "edge":  32
+                                                              },
+                                             "compatibility_sha256":  "e56164edaadb477ccf22878561d741dfcae5d861fa1849f22789ceb0b6eb7d38",
+                                             "program":  "formal_material_input1",
+                                             "programs":  "offline/input1/Programs",
+                                             "program_source_sha256":  "c0605e47bccd19c0e5ae4e01d5d4d1f76aeefc234393a1151ed6da2e1206a040",
+                                             "bytecode_sha256":  {
+                                                                     "formal_material_input1-0.bc":  "21ea3fbbab30af10ea20ab2903734318778eb785899d640bf0dec3f282c5a4c0"
+                                                                 },
+                                             "native_kind":  "input1",
+                                             "binary_sha256":  "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c"
+                                         },
+                       "PWL_triples":  {
+                                           "binary":  "offline/semi2k-offline.x",
+                                           "native_sha256":  "42b7215d75eb0a8bd62d45d4e198e54ea2d82880ef609f4e8bdc5320049cb0aa",
+                                           "library_sha256":  "f6407edb97d7c09d07d6ecea69c4c042bff3b214806312872f8c4c4d6a9d00e4",
+                                           "record_bytes":  {
+                                                                "cloud":  48,
+                                                                "edge":  48
+                                                            },
+                                           "compatibility_sha256":  "97a9f5de6e095a544ec322678d76671038cf8aa094abe0799d9be6da9bc0f953",
+                                           "program":  "formal_material_triples",
+                                           "programs":  "offline/triples/Programs",
+                                           "program_source_sha256":  "f6185c88d533bab1af549c06dde085302ce2904bcaea86a2e9b6d86286fa9ed7",
+                                           "bytecode_sha256":  {
+                                                                   "formal_material_triples-0.bc":  "03898aba0831dcca193f2b6abe90759e8fe81f5030526f908c2a1a2fbb609ad6"
+                                                               },
+                                           "native_kind":  "triples",
+                                           "binary_sha256":  "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c"
+                                       },
+                       "daBits":  {
+                                      "binary":  "offline/semi2k-offline.x",
+                                      "native_sha256":  "42b7215d75eb0a8bd62d45d4e198e54ea2d82880ef609f4e8bdc5320049cb0aa",
+                                      "library_sha256":  "f6407edb97d7c09d07d6ecea69c4c042bff3b214806312872f8c4c4d6a9d00e4",
+                                      "record_bytes":  {
+                                                           "cloud":  17,
+                                                           "edge":  17
+                                                       },
+                                      "compatibility_sha256":  "a5afa384e91869b2a4d25c8b38c2d86ea79a73be2fb74ab025841dd6dc144d53",
+                                      "program":  "formal_material_dabits",
+                                      "programs":  "offline/dabits/Programs",
+                                      "program_source_sha256":  "83d398287c4bab0488fd7227fda98900eec1001c4dc36a7cd7c6ac541c386f91",
+                                      "bytecode_sha256":  {
+                                                              "formal_material_dabits-0.bc":  "96525ae5ed7e794b671c1201336e4c8240b95ec846c21a3acb95b48df9654554"
+                                                          },
+                                      "native_kind":  "dabits",
+                                      "binary_sha256":  "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c"
+                                  }
+                   },
+    "native_chunk_records":  65536,
+    "max_pool_records":  4194304
+}

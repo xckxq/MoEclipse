@@ -1,0 +1,29 @@
+from Compiler import mpc_math
+from Compiler.instructions import pubinput
+from Compiler.types import cfix, cint, sfix, sint, unreduced_sfix
+
+program.use_trunc_pr = True
+sfix.set_precision(20, 35)
+cfix.set_precision(20, 35)
+D = 2048
+
+
+def reduce_fixed(value):
+    return unreduced_sfix(value, 55, 20).reduce_after_mul()
+
+
+gamma = cint(size=D)
+pubinput(gamma)
+raw = sint.get_input_from(0, size=D) + sint.get_input_from(1, size=D)
+v = sfix._new(raw)
+mean = reduce_fixed(sint.dot_product(v.v, v.v)) / D
+normalized = v * mpc_math.InvertSqrt(mean + 1e-5)
+normalized = reduce_fixed(normalized.v * gamma)
+
+mask = sint.get_random_int(128, size=D)
+cloud = mask.reveal_to(0)
+edge = (normalized.v - mask).reveal_to(1)
+(cloud % 2**64).binary_output()
+(cloud >> 64).binary_output()
+(edge % 2**64).binary_output()
+(edge >> 64).binary_output()

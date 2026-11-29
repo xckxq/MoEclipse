@@ -1,0 +1,44 @@
+{
+  "PASS": true,
+  "source_sha256": "b1b91e146cf391391d53030eaff52282aeea8ba5731a8015ccdf72ed163cc101",
+  "primitives": {
+    "KKOT8": "acb3ede9c4f5ceab9a46a6f42ae4b99683e5310dd6c04f32e89affe799a19127",
+    "KKOT16": "acb3ede9c4f5ceab9a46a6f42ae4b99683e5310dd6c04f32e89affe799a19127",
+    "Semi2k_triples": "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c",
+    "Semi2k_bits": "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c",
+    "Semi2k_input0": "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c",
+    "Semi2k_input1": "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c",
+    "PWL_triples": "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c",
+    "daBits": "559c147104792de44f373ad355a015e53525f055d73d41bd206dfceefef1989c"
+  },
+  "existing_KKOT_validation": "reports/producer_acceptance.json",
+  "existing_Semi2k_validation": "reports/semi2k_receipt_acceptance.json",
+  "native_cryptographic_body_unchanged": true,
+  "roles_isolated_by": "mandatory Landlock ABI3 and peer sentinel denial before every batch",
+  "formal_validation": "Reviewed native protocol, native return codes, exact own-role dimensions, own receipts and content hash; no formal correlations opened",
+  "primitive_tests_repeated": false,
+  "entropy_sources": [
+    "SCI RDSEED with checked OS CSPRNG fallback",
+    "MP-SPDZ libsodium randombytes_buf without zero-seed options"
+  ],
+  "daBit_layout": "Existing lossless 24-byte to 17-byte conversion; every scalar Boolean share range checked",
+  "formal_generation_authorized": true,
+  "full_PRIME_execution_authorized": false,
+  "revision": "Port lifecycle fix only: locked family, persistent rotation, live/TIME_WAIT exclusion, outside ephemeral range. Native cryptography and tuple ABI unchanged.",
+  "predecessor_source_sha256": "3f2f0a33456fb848f89082668d23d1ca3f35c196427751d1c26df4acce24dae0",
+  "port_ranges": {
+    "KKOT8": [
+      4000,
+      6000
+    ],
+    "KKOT16": [
+      6000,
+      8000
+    ],
+    "Semi2k": [
+      8000,
+      10000
+    ]
+  },
+  "port_lifecycle_test": "reports/port_lifecycle_validation.json"
+}

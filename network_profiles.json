@@ -1,0 +1,18 @@
+{
+  "lan": {
+    "name": "LAN",
+    "nominal_bits_per_second_per_direction": 3000000000,
+    "nominal_rtt_ms": 0.2,
+    "rate": "3gbit",
+    "one_way_delay": "100us",
+    "burst": "1mb",
+    "queue_packets": 100000,
+    "reserved_readout_ports": "33820-34403",
+    "service_ports": [30880, 30882, 31040, 31041, 31042, 31043],
+    "front_ports": [32000, 32640, 8],
+    "readout_ports": [33820, 34400, 7]
+  },
+  "local": {
+    "name": "Local"
+  }
+}

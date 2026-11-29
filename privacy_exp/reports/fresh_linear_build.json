@@ -1,0 +1,10 @@
+{
+    "kernels":  {
+                    "fresh_apc":  {
+                                      "sha256":  "78a37ea124baf7626d53171988c6eec2d59d8ba1fff36681e4764e8e414d1b33"
+                                  },
+                    "fresh_w0":  {
+                                     "sha256":  "2b5cb60ce674c094952fa8780a9b8fa85dee75802c2be807b44f5db311c9c6ef"
+                                 }
+                }
+}

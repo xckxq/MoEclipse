@@ -1,0 +1,19 @@
+{
+    "microsoft_seal":  {
+                           "version":  "4.1.2",
+                           "validated_static_library_sha256":  "92b98a4661b0c184cd1733aad83f6ce40848496495e472c84a97ff210d9d0917"
+                       },
+    "troy":  {
+                 "validated_library_sha256":  "34d48537a3801ef49ed4cfdaee0df55acce42245f584f6f91094f994dff6a73b",
+                 "memory_pool":  true,
+                 "device_synchronize_on_multiple_thread":  true
+             },
+    "cuda":  {
+                 "version":  "12.4",
+                 "target":  "sm_89"
+             },
+    "cgbn":  {
+                 "commit":  "114601b07ae8c3e4d46b250208ea8d9def7a12f0",
+                 "archive_sha256":  "1a8774bea1c4f15e11b75bfc877618260454a07db5c02316b9e2b162bdcdf586"
+             }
+}

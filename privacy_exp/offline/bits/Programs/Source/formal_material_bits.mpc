@@ -1,0 +1,4 @@
+from Compiler.types import sint
+from Compiler.library import print_ln
+c=sint.get_random_bit(size=65536)
+print_ln('%s', c.reveal())

@@ -1,0 +1,25 @@
+{
+  "PASS": true,
+  "files": {
+    "build/fresh_vm_accounting/fresh_vm_accounting.cpp": "6161f48583424c068f1019d0b41a88609826c9bc176c714ee6de378407fd9b9c",
+    "build/fresh_vm_accounting/fresh_vm": "8905f9d2340154309e7ed945c9c98e58e698139fbef367cd03a63cdb62517343",
+    "native/kernel_ack.hpp": "d5b4c236f2b9948f644ebc1884da049108aaef1d55d7c0211b094e23150e6fde",
+    "native/fifo_padding_accounting.hpp": "51b52609716477d6b5d28ef5f957b94c4748af2e718282da25d1f471f4cd8aca",
+    "native/fifo_padding_accounting_check.cpp": "e7a42e55330e3ec842680fbfcb2781774dc2269449cf89735fe255599c2c4c92",
+    "native/finite_vm_io.cpp": "e0a087f7a8c193cc3488ed8f6aac43f0249cd110618833d0a05f468c49d59223",
+    "build/fresh_vm/finite_vm_io.so": "13bfbcfd6f39e5b1572aa8e2ba6006b8f25b7fbdedf75fe3ba33cf8fe0d93c15"
+  },
+  "regression": {
+    "PASS": true,
+    "cases": 7,
+    "formal_material_used": false,
+    "crypto_executed": false
+  },
+  "isolated_loader_PASS": true,
+  "build_os_release": "PRETTY_NAME=\"Ubuntu 24.04.4 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.4 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+  "original_VM_modified": false,
+  "original_wrapper_preserved": true,
+  "baseline_wrapper_sha256": "c7372d6d22d2f6e36627832f6d8a9e27ab9dbfeed7fbd81fc05d8343ea2972fe",
+  "source_basis": "original Tools/Buffer.h and Processor/Data_Files.h: triples use scalar buffers",
+  "acknowledgement": "exact logical VM counts, no seeks, actual VM reads plus explicitly discarded tail equal full grant"
+}

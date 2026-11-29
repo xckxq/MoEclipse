@@ -1,0 +1,10 @@
+{
+  "PASS": true,
+  "files": {
+    "native/fresh_input.cpp": "4f2aa5627e152691598cc5517951c8a5bda5bf83aa9bc9f5786e961acfb8c3b4",
+    "native/kernel_ack.hpp": "d5b4c236f2b9948f644ebc1884da049108aaef1d55d7c0211b094e23150e6fde",
+    "build/fresh_input/fresh_input": "f0ab19dcca6ea2fa8ebea57176ce4154ecce2b907ce4a1e620ac416c0c9bb71f"
+  },
+  "formal_material_generated": false,
+  "model_executed": false
+}

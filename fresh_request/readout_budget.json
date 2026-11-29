@@ -1,0 +1,24 @@
+{
+    "stages":  {
+                   "full_vocab":  {
+                                      "logical":  {
+                                                      "bits":  3973937,
+                                                      "input0":  0,
+                                                      "input1":  1,
+                                                      "triples":  7545450
+                                                  },
+                                      "tape":  "ba287871412d17ebf13d44a8dc2a6e5226f0c04af2c0af87fcea6dd90eb58925"
+                                  },
+                   "final_norm":  {
+                                      "logical":  {
+                                                      "bits":  262249,
+                                                      "input0":  2048,
+                                                      "input1":  2048,
+                                                      "triples":  4449
+                                                  },
+                                      "tape":  "c251e098980a2d6688a972a6f8380cc68aa1c5112fd1934fa6048fd0bf63d482"
+                                  }
+               },
+    "library_sha256":  "8bd48baf3a40595e8a577920b450e9b4dd1eeca16aa096087112f294282b0337",
+    "vm_sha256":  "016832f911a341076de0473c05422343035a50ad05a600213d599531e48aec11"
+}

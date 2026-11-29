@@ -1,0 +1,18 @@
+{
+  "prompt": "The capital of France is",
+  "token_ids": [
+    510,
+    5347,
+    273,
+    6181,
+    310
+  ],
+  "predicted_id": 7785,
+  "token": " Paris",
+  "gold": "Paris",
+  "dtype": "true FP32, no autocast",
+  "adapter_sha256": "9e1b0a2c7931ffa941ac9ac116cf6ece25e5aa3f6bda1533d8eed61f87a7583e",
+  "readout_rows": 50304,
+  "secure_hidden_states_read": 0,
+  "seconds": 4.172000000020489
+}

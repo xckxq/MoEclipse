@@ -1,0 +1,4 @@
+from Compiler.types import sint
+from Compiler.library import print_ln
+c=sint.get_input_from(1,size=65536)
+print_ln('%s', c.reveal())

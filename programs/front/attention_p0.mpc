@@ -1,0 +1,477 @@
+"""One ring128/f20 program, runtime stage/L/prefix/positions, bounded storage.
+
+Public header: stage (0 norm, 1 attention, 2 post, 3 router, 4 combine),
+L, prefix length, first absolute query position. Inputs are raw ring words.
+No storage allocation depends on those inputs; no padded row enters a kernel.
+"""
+import math
+import os
+
+# Compile-time schedule parameters. Arithmetic and public shapes are inherited.
+ATTENTION_WIDTH = int(os.environ.get('PRIME_P0_WIDTH', '512'))
+ATTENTION_NORM_GROUP = int(os.environ.get('PRIME_P0_NORM_GROUP', '32'))
+assert 1 <= ATTENTION_WIDTH <= 512 and ATTENTION_WIDTH & (ATTENTION_WIDTH-1) == 0
+assert 1 <= ATTENTION_NORM_GROUP <= 32 and ATTENTION_NORM_GROUP & (ATTENTION_NORM_GROUP-1) == 0
+from Compiler import ml, mpc_math
+from Compiler.library import AppRcr
+from Compiler.instructions import pubinput
+from Compiler.library import for_range, if_, print_ln, runtime_error_if, start_timer, stop_timer
+from Compiler.types import Array, Matrix, MemValue, cfix, cint, regint, sfix, sint, unreduced_sfix
+
+program.use_trunc_pr = True
+sfix.set_precision(20, 35)
+cfix.set_precision(20, 35)
+D, HEADS, HD, EXPERTS, TOP = 2048, 16, 128, 64, 8
+MAX_L, MAX_PREFIX = 5, 0
+MAX_KEYS = MAX_L + MAX_PREFIX
+
+def public_int():
+    x = cint(); pubinput(x)
+    return regint(x)
+
+mode, length, prefix, position = [public_int() for _ in range(4)]
+check_mode = public_int()
+runtime_error_if(check_mode != 0, 'wavefront witness mode unsupported')
+runtime_error_if((mode < 0) + (mode > 4) + (length < 1) + (length > MAX_L)
+                 + (prefix < 0) + (prefix > MAX_PREFIX) + (position < prefix),
+                 'invalid bounded front header')
+
+# Packed storage, independent public prompt boundaries. No padding or KV prefix.
+batch_size = public_int()
+runtime_error_if((batch_size < 1)+(batch_size > 8)+(prefix != 0), 'batch header')
+runtime_error_if((batch_size != 1)*(batch_size != 2)*(batch_size != 8), 'unsupported batch size')
+prompt_bases, local_tokens, absolute_positions = [Array(MAX_L, regint) for _ in range(3)]
+total = MemValue(regint(0))
+@for_range(batch_size)
+def _(prompt):
+    n, first_position = public_int(), public_int()
+    base = total.read()
+    runtime_error_if((n < 1)+(n > MAX_L)+(base+n > length)+(first_position < 0), 'prompt shape')
+    @for_range(n)
+    def _(t):
+        prompt_bases[base+t], local_tokens[base+t] = base, t
+        absolute_positions[base+t] = first_position+t
+    total.write(base+n)
+runtime_error_if(total.read() != length, 'prompt total')
+
+def reduce_fixed(raw):
+    return unreduced_sfix(raw, 55, 20).reduce_after_mul()
+
+
+# Denominator-only part of the existing MP-SPDZ FPDiv(k=35,f=20).
+# Same AppRcr, precision, Goldschmidt factors, numerator truncations and rounds.
+# Ring128 gives f=20, theta=4 and l_y=75 in Compiler.library.FPDiv.
+def prepare_shared_divisor(b):
+    alpha = b.get_type(70).two_power(40, size=b.size)
+    w = AppRcr(b, 35, 20, False, False).extend(70)
+    x = alpha - b.extend(70) * w
+    factors = []
+    for i in range(3):
+        x = x.extend(70)
+        factors.append((alpha+x).extend(75))
+        x = (x*x).round(70, 40, False, signed=True)
+    factors.append((alpha+x.extend(70)).extend(75))
+    return w, factors
+
+def apply_shared_divisor(a, w, factors):
+    y = (a.extend(75)*w).round(75, 20, False, signed=True)
+    for factor in factors:
+        y = (y.extend(75)*factor).round(75, 40, False, signed=True)
+    return y
+
+def own_input(columns, capacity=MAX_L, fraction40=False):
+    a = Matrix(capacity, columns, sfix)
+    @for_range(length)
+    def _(row):
+        raw = sint.get_input_from(0, size=columns) + sint.get_input_from(1, size=columns)
+        a[row].assign_vector(reduce_fixed(raw) if fraction40 else sfix._new(raw))
+    return a
+
+def gamma():
+    raw = cint(size=D); pubinput(raw)
+    a = Array(D, cfix); a.assign_vector(cfix._new(raw))
+    return a
+
+def rmsnorm(x, scale, group_size=2):
+    y = Matrix(MAX_L, D, sfix)
+    def rows(start, size):
+        vectors = [x[start+i].get_vector() for i in range(size)]
+        dots = sint.concat([sint.dot_product(v.v, v.v) for v in vectors])
+        mean = reduce_fixed(dots) / D
+        inv = mpc_math.InvertSqrt(mean + 1e-5)
+        v = sfix._new(sint.concat([a.v for a in vectors]))
+        factor = sfix._new(sint.concat([inv.v[i].expand_to_vector(D) for i in range(size)]))
+        normalized = v * factor
+        scales = cint.concat([scale.get_vector().v for _ in range(size)])
+        result = reduce_fixed(normalized.v * scales)
+        for i in range(size): y[start+i].assign_vector(result.get_vector(i*D, D))
+    if group_size <= MAX_L:
+        @for_range(length//group_size)
+        def _(group): rows(group*group_size, group_size)
+    tail = MemValue(regint(length//group_size*group_size))
+    for bit in range(group_size.bit_length()-2, -1, -1):
+        size = 1 << bit
+        @if_(length-tail.read() >= size)
+        def _():
+            rows(tail.read(), size)
+            tail.write(tail.read()+size)
+    return y
+
+
+def emit(raw, count):
+    mask = sint.get_random_int(128, size=count)
+    cloud, edge = mask.reveal_to(0), (raw-mask).reveal_to(1)
+    (cloud % 2**64).binary_output(); (cloud >> 64).binary_output()
+    (edge % 2**64).binary_output(); (edge >> 64).binary_output()
+
+def emit_rows(x):
+    @for_range(length)
+    def _(row): emit(x[row].get_vector().v, D)
+
+@if_(mode == 0)
+def _():
+    start_timer(1)
+    hidden = own_input(D)
+    normalized = rmsnorm(hidden, gamma())
+    emit_rows(normalized)
+    stop_timer(1)
+    print_ln('BOUNDED_NORM_DONE L=%s', length)
+
+@if_(mode == 1)
+def _():
+    start_timer(2)
+    # Preserve the public front's original TruncPr(55,20) from raw f40.
+    q, k, v = [own_input(D, fraction40=True) for _ in range(3)]
+    qn = rmsnorm(q, gamma(), ATTENTION_NORM_GROUP)
+    kn = rmsnorm(k, gamma(), ATTENTION_NORM_GROUP)
+    qr, kr = Matrix(MAX_L, D, sfix), Matrix(MAX_KEYS, D, sfix)
+    values = Matrix(MAX_KEYS, D, sfix)
+    # Prefix K is already normalized and RoPE-rotated; prefix V is f20.
+    @for_range(prefix)
+    def _(row):
+        for target in (kr, values):
+            raw = sint.get_input_from(0, size=D) + sint.get_input_from(1, size=D)
+            target[row].assign_vector(sfix._new(raw))
+    @for_range(length)
+    def _(token):
+        # Host supplies cos/sin for position+token, never window-local positions.
+        cs, sn = cint(size=HD), cint(size=HD); pubinput(cs); pubinput(sn)
+        cos, sin = Array(HD, cfix), Array(HD, cfix)
+        cos.assign_vector(cfix._new(cs)); sin.assign_vector(cfix._new(sn))
+        @for_range(HEADS)
+        def _(head):
+            for source, dest, row in ((qn, qr, token), (kn, kr, prefix+token)):
+                lo = source[token].get_vector(head*HD, HD//2)
+                hi = source[token].get_vector(head*HD+HD//2, HD//2)
+                dest[row].assign_vector(lo*cos.get_vector(0, HD//2) - hi*sin.get_vector(0, HD//2), head*HD)
+                dest[row].assign_vector(hi*cos.get_vector(HD//2, HD//2) + lo*sin.get_vector(HD//2, HD//2), head*HD+HD//2)
+        values[prefix+token].assign_vector(v[token].get_vector())
+    # Ragged public (query, head, key) schedule. Prefix belongs to this prompt.
+    # The batch width bounds compiler/register size independently of T.
+    WIDTH = ATTENTION_WIDTH
+    MAX_ROWS = MAX_L*HEADS
+    MAX_PAIRS = 240
+    MAX_NODES = MAX_PAIRS+MAX_ROWS
+    qindex, hindex, kindex, rindex = [Array(MAX_PAIRS, regint) for _ in range(4)]
+    starts, counts, nodebases = [Array(MAX_ROWS, regint) for _ in range(3)]
+    pair_count, node_count = MemValue(regint(0)), MemValue(regint(0))
+    @for_range(length)
+    def _(query):
+        @for_range(HEADS)
+        def _(head):
+            row = query*HEADS+head
+            stop = local_tokens[query]+1
+            starts[row], counts[row], nodebases[row] = pair_count.read(), stop, node_count.read()
+            @for_range(stop)
+            def _(key):
+                i = pair_count.read()
+                qindex[i], hindex[i], kindex[i], rindex[i] = query, head, prompt_bases[query]+key, row
+                pair_count.write(i+1)
+            node_count.write(node_count.read()+stop+1)
+    pairs, rows = pair_count.read(), length*HEADS
+    runtime_error_if((pairs > MAX_PAIRS)+(node_count.read() > MAX_NODES), 'wavefront capacity')
+
+    def batches(n, fn):
+        tail = MemValue(regint(n//WIDTH*WIDTH))
+        # Binary tail decomposition covers EVERY size below WIDTH.
+        for bit in range(WIDTH.bit_length()-2, -1, -1):
+            width = 1 << bit
+            @if_(n-tail.read() >= width)
+            def _():
+                fn(tail.read(), width)
+                tail.write(tail.read()+width)
+
+    def gather(a, indices):
+        return sint.concat([a[i] for i in indices])
+
+    scores = Array(MAX_PAIRS, sint)
+    exponentials, probabilities = [Array(MAX_PAIRS, sint) for _ in range(2)]
+    nodes = Array(MAX_NODES, sint)
+    context = Matrix(MAX_L, D, sfix)
+    log_count = Array(MAX_KEYS+1, cfix)
+    for n in range(1, MAX_KEYS+1): log_count[n] = math.log(n)
+
+    def qk_batch(start, size):
+        qi, hi, ki = [[a[start+i] for i in range(size)] for a in (qindex, hindex, kindex)]
+        qparts = [qr[q].get_vector(h*HD, HD).v for q,h in zip(qi,hi)]
+        kparts = [kr[k].get_vector(h*HD, HD).v for k,h in zip(ki,hi)]
+        raw = sint.concat([sint.dot_product(a,b) for a,b in zip(qparts,kparts)])
+        result = reduce_fixed(raw)/math.sqrt(HD)
+        for i in range(size): scores[start+i] = result.v[i]
+    batches(pairs, qk_batch)
+    print_ln('WAVEFRONT_QK_DONE pairs=%s', pairs)
+
+    @for_range(rows)
+    def _(row):
+        base = nodebases[row]
+        nodes[base] = sfix(-16384).v
+        @for_range(counts[row])
+        def _(key): nodes[base+key+1] = scores[starts[row]+key]
+    leftmap, rightmap = [Array(MAX_PAIRS, regint) for _ in range(2)]
+    def maximum_batch(start, size):
+        left = [leftmap[start+i] for i in range(size)]
+        right = [rightmap[start+i] for i in range(size)]
+        a, b = sfix._new(gather(nodes,left)), sfix._new(gather(nodes,right))
+        result = (a > b).if_else(a,b)
+        for i in range(size): nodes[left[i]] = result.v[i]
+    # In-place disjoint pairs at each level; retain the original sentinel.
+    for level in range((MAX_KEYS+1).bit_length()):
+        stride = 1 << level
+        operations = MemValue(regint(0))
+        @for_range(rows)
+        def _(row):
+            n, base = counts[row]+1, nodebases[row]
+            @for_range((n+2*stride-1)//(2*stride))
+            def _(j):
+                left = base+2*stride*j
+                @if_(left+stride < base+n)
+                def _():
+                    index = operations.read()
+                    leftmap[index], rightmap[index] = left, left+stride
+                    operations.write(index+1)
+        batches(operations.read(), maximum_batch)
+    print_ln('WAVEFRONT_MAX_DONE rows=%s', rows)
+
+    def exp_batch(start, size):
+        rowids = [rindex[start+i] for i in range(size)]
+        centered = sfix._new(gather(scores,[start+i for i in range(size)])) - sfix._new(
+            gather(nodes,[nodebases[r] for r in rowids]))
+        logs = cfix._new(cint.concat([log_count[counts[r]].v for r in rowids]))
+        centered = centered + ml.get_limit(sfix(0)) - logs
+        result = (centered > -ml.get_limit(sfix(0))).if_else(ml.exp(centered), 0)
+        for i in range(size): exponentials[start+i] = result.v[i]
+    batches(pairs, exp_batch)
+    print_ln('WAVEFRONT_EXP_DONE')
+
+    denoms, reciprocal = [Array(MAX_ROWS, sint) for _ in range(2)]
+    factors_table = [Array(MAX_ROWS, sint) for _ in range(4)]
+    @for_range(rows)
+    def _(row):
+        total = MemValue(sint(0))
+        @for_range(counts[row])
+        def _(key): total.write(total.read()+exponentials[starts[row]+key])
+        denoms[row] = total.read()
+    def divisor_batch(start, size):
+        indices = [start+i for i in range(size)]
+        w, factors = prepare_shared_divisor(gather(denoms,indices))
+        for i in range(size):
+            reciprocal[start+i] = w[i]
+            for j in range(4): factors_table[j][start+i] = factors[j][i]
+    batches(rows, divisor_batch)
+    print_ln('WAVEFRONT_DENOMINATOR_DONE')
+
+    def probability_batch(start, size):
+        indices = [start+i for i in range(size)]
+        rowids = [rindex[i] for i in indices]
+        result = apply_shared_divisor(gather(exponentials,indices), gather(reciprocal,rowids),
+                                     [gather(a,rowids) for a in factors_table])
+        for i in range(size): probabilities[start+i] = result[i]
+    batches(pairs, probability_batch)
+    print_ln('WAVEFRONT_PROBABILITIES_DONE')
+
+    raw_context = Matrix(MAX_L, D, sint)
+    raw_context.assign_all(0)
+    def pv_batch(start, size):
+        qi, hi, ki = [[a[start+i] for i in range(size)] for a in (qindex, hindex, kindex)]
+        p = sint.concat([probabilities[start+i].expand_to_vector(HD) for i in range(size)])
+        v = sint.concat([values[k].get_vector(h*HD, HD).v for k,h in zip(ki,hi)])
+        products = p*v
+        # Addition stays exact in R128; no per-product truncation is introduced.
+        for i,(q,h) in enumerate(zip(qi,hi)):
+            raw_context[q].assign_vector(raw_context[q].get_vector(h*HD, HD)
+                + products.get_vector(i*HD, HD), h*HD)
+    batches(pairs, pv_batch)
+    @for_range(length)
+    def _(query): context[query].assign_vector(reduce_fixed(raw_context[query].get_vector()))
+    print_ln('WAVEFRONT_PV_DONE')
+
+    emit_rows(context)
+    stop_timer(2)
+    print_ln('BOUNDED_ATTENTION_DONE L=%s prefix=%s', length, prefix)
+
+@if_(mode == 2)
+def _():
+    start_timer(10)
+    hidden = own_input(D)
+    stop_timer(10)
+    start_timer(2)
+    output = own_input(D, fraction40=True)
+    stop_timer(2)
+    start_timer(10)
+    residual = Matrix(MAX_L, D, sfix)
+    @for_range(length)
+    def _(row): residual[row].assign_vector(hidden[row].get_vector()+output[row].get_vector())
+    stop_timer(10)
+    start_timer(1)
+    post = rmsnorm(residual, gamma())
+    stop_timer(1)
+    start_timer(10)
+    emit_rows(residual)
+    stop_timer(10)
+    start_timer(1)
+    emit_rows(post)
+    stop_timer(1)
+    print_ln('BOUNDED_POST_DONE L=%s', length)
+
+
+def router_trace(tag,value): pass
+def router_audit(original,keys,ids,batch): pass
+def router_tie_check(): pass
+# Bounded token wavefront. Every vector contains valid tokens only.
+ROUTER_BATCH = 32
+
+def router_sort(keys,ids,batch):
+    for span in (2,4,8,16,32,64):
+        for merge in (2,4,8,16,32,64):
+            if merge>span:continue
+            endpoints=[]
+            for item in range(EXPERTS//merge):
+                inner=span//merge
+                base=(item//inner)*span+item%inner
+                stride=span//merge
+                if merge==2:endpoints.append((base,base+stride))
+                else:
+                    for j in range(merge//2-1):
+                        a=base+stride+j*2*stride
+                        endpoints.append((a,a+stride))
+            count=len(endpoints)
+            assert len({v for pair in endpoints for v in pair})==2*count
+            leftmap,rightmap=[Array(count,regint) for _ in range(2)]
+            for i,(a,b) in enumerate(endpoints):leftmap[i],rightmap[i]=a,b
+            width=batch*count
+            ka,kb,ia,ib=[Array(width,sint) for _ in range(4)]
+            @for_range(width)
+            def _(i):
+                offset=(i//count)*EXPERTS
+                a,b=offset+leftmap[i%count],offset+rightmap[i%count]
+                ka[i],kb[i],ia[i],ib[i]=keys[a],keys[b],ids[a],ids[b]
+            # One actual vector MPC comparison for the whole dependency layer.
+            a,b=ka.get_vector(),kb.get_vector()
+            swap=sfix._new(a)>sfix._new(b)
+            low,high=swap.cond_swap(a,b)
+            low_id,high_id=swap.cond_swap(ia.get_vector(),ib.get_vector())
+            ka.assign_vector(low);kb.assign_vector(high)
+            ia.assign_vector(low_id);ib.assign_vector(high_id)
+            @for_range(width)
+            def _(i):
+                offset=(i//count)*EXPERTS
+                a,b=offset+leftmap[i%count],offset+rightmap[i%count]
+                keys[a],keys[b],ids[a],ids[b]=ka[i],kb[i],ia[i],ib[i]
+
+def router_block(logits, base, batch):
+    from Compiler.library import start_timer, stop_timer
+    start_timer(11)
+    raw = sint.concat([logits[base+t].get_vector().v for t in range(batch)])
+    router_trace(1, raw)
+    maximum = Array(batch*EXPERTS,sint)
+    maximum.assign_vector(raw)
+    width=EXPERTS
+    while width>1:
+        half=width//2
+        n=batch*half
+        left,right=[Array(n,sint) for _ in range(2)]
+        @for_range(n)
+        def _(i):
+            at=(i//half)*EXPERTS+2*(i%half)
+            left[i],right[i]=maximum[at],maximum[at+1]
+        a,b=sfix._new(left.get_vector()),sfix._new(right.get_vector())
+        left.assign_vector((a>b).if_else(a,b).v)
+        @for_range(n)
+        def _(i):maximum[(i//half)*EXPERTS+i%half]=left[i]
+        width//=2
+    maxima = sint.concat([maximum[t*EXPERTS] for t in range(batch)])
+    router_trace(2, maxima)
+    # Preserve ml.exp_for_softmax's fixed constants and subtraction ordering.
+    shift = sfix._new(maxima)-ml.get_limit(sfix(0))+math.log(EXPERTS)
+    repeated_shift = sint.concat([shift.v[t].expand_to_vector(EXPERTS) for t in range(batch)])
+    centered = sfix._new(raw)-sfix._new(repeated_shift)
+    if ml.use_mux:
+        exponentials = ml.exp(centered)
+    else:
+        exponentials = (centered > -ml.get_limit(sfix(0))).if_else(ml.exp(centered),0)
+    router_trace(3, exponentials.v)
+    denoms = sint.concat([sum(exponentials.v.get_vector(t*EXPERTS,EXPERTS)) for t in range(batch)])
+    router_trace(4, denoms)
+    # Same original FPDiv/AppRcr/Goldschmidt arithmetic. Each token keeps its
+    # own denominator; only independent primitive invocations are vectorized.
+    w, factors = prepare_shared_divisor(denoms)
+    router_trace(5, w)
+    for j in range(4):
+        router_trace(6+j, factors[j])
+    repeated_w = sint.concat([w[t].expand_to_vector(EXPERTS) for t in range(batch)])
+    repeated_factors = [sint.concat([factor[t].expand_to_vector(EXPERTS) for t in range(batch)]) for factor in factors]
+    probabilities = apply_shared_divisor(exponentials.v, repeated_w, repeated_factors)
+    router_trace(10, probabilities)
+    stop_timer(11)
+    keys, ids = [Array(batch*EXPERTS,sint) for _ in range(2)]
+    keys.assign_vector(probabilities)
+    @for_range(batch*EXPERTS)
+    def _(i):ids[i]=sfix(i%EXPERTS).v
+    start_timer(12)
+    router_sort(keys,ids,batch)
+    stop_timer(12)
+    router_trace(11,keys.get_vector())
+    router_trace(12,ids.get_vector())
+    router_audit(probabilities,keys,ids,batch)
+    # Preserve original token/rank ABI and unrenormalized weights.
+    for token in range(batch):
+        for rank in range(TOP):
+            at = token*EXPERTS+EXPERTS-1-rank
+            ids[at].reveal().binary_output(player=0)
+            keys[at].reveal().binary_output(player=0)
+
+@if_(mode == 3)
+def _():
+    start_timer(4)
+    logits = own_input(EXPERTS,fraction40=True)
+    tail = MemValue(regint(length//ROUTER_BATCH*ROUTER_BATCH))
+    for batch in (4,2,1):
+        @if_(length-tail.read() >= batch)
+        def _():
+            router_block(logits,tail.read(),batch)
+            tail.write(tail.read()+batch)
+            print_ln('ROUTER_WAVEFRONT_BLOCK_DONE tokens=%s',tail.read())
+    router_tie_check()
+    stop_timer(4)
+    print_ln('BOUNDED_ROUTER_DONE L=%s',length)
+
+
+
+@if_(mode == 4)
+def _():
+    start_timer(8)
+    # Input is already scattered to original token/rank order, both Down halves
+    # have undergone APC floor40. Preserve TruncPr(55,20) on EACH branch.
+    @for_range(length)
+    def _(token):
+        residual = sint.get_input_from(0, size=D) + sint.get_input_from(1, size=D)
+        combined = Array(D, sint); combined.assign_all(0)
+        @for_range(TOP)
+        def _(rank):
+            down = sint.get_input_from(0, size=D) + sint.get_input_from(1, size=D)
+            weight = cint(); pubinput(weight)
+            weighted = (down*weight).TruncPr(55, 20)
+            combined.assign_vector(combined.get_vector()+weighted)
+        emit(combined.get_vector()+residual, D)
+    stop_timer(8)
+    print_ln('BOUNDED_COMBINE_DONE L=%s', length)

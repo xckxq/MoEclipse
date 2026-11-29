@@ -1,0 +1,15 @@
+{
+  "model": "../assets/model/OLMoE-1B-7B-0125-Instruct",
+  "lora": "../assets/lora/final_adapter_state.pt",
+  "materials": {
+    "w0_manifests": {
+      "cloud": "../assets/replay/w0/cloud.json",
+      "edge": "../assets/replay/w0/edge.json"
+    },
+    "apc_index": "../assets/replay/apc/index.json",
+    "semi2k": "../assets/replay/semi2k",
+    "p2": "../assets/replay/p2",
+    "kkot": "../assets/replay/kkot"
+  },
+  "path_mappings": []
+}
